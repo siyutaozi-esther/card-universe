@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>卡片宇宙 | 鄂丝雨 Esther</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================
+           基础重置与变量定义
+        ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-pink: #FFB6C1;
+            --hot-pink: #FF69B4;
+            --deep-pink: #FF85A2;
+            --glass-bg: rgba(255, 255, 255, 0.12);
+            --glass-border: rgba(255, 182, 193, 0.4);
+            --neon-glow: 0 0 20px rgba(255, 105, 180, 0.5), 0 0 40px rgba(255, 105, 180, 0.3);
+            --card-shadow: 0 8px 32px rgba(255, 105, 180, 0.25);
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            background: #0a0a0a;
+            color: #fff;
+            touch-action: none;
+        }
+
+        /* ============================================
+           动态背景
+        ============================================ */
+        .universe-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: radial-gradient(ellipse at 20% 20%, rgba(255, 182, 193, 0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 80%, rgba(255, 105, 180, 0.12) 0%, transparent 50%),
+                        radial-gradient(ellipse at 50% 50%, rgba(255, 133, 162, 0.08) 0%, transparent 70%),
+                        linear-gradient(135deg, #1a0a0f 0%, #0d0508 50%, #1a0a0f 100%);
+        }
+
+        .universe-bg::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 182, 193, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: starMove 200s linear infinite;
+        }
+
+        @keyframes starMove {
+            from { transform: translate(0, 0) rotate(0deg); }
+            to { transform: translate(50px, 50px) rotate(360deg); }
+        }
+
+        /* 流动光效 */
+        .light-flow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .light-flow-1 {
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            top: -200px;
+            left: -200px;
+            animation: flow1 20s ease-in-out infinite;
+        }
+
+        .light-flow-2 {
+            background: linear-gradient(135deg, #FF69B4, #FF85A2);
+            bottom: -200px;
+            right: -200px;
+            animation: flow2 25s ease-in-out infinite;
+        }
+
+        @keyframes flow1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(100px, 50px) scale(1.2); }
+        }
+
+        @keyframes flow2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-80px, -60px) scale(0.9); }
+        }
+
+        /* ============================================
+           3D 场景容器
+        ============================================ */
+        .scene {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            perspective: 1200px;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .universe {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            transform-style: preserve-3d;
+            transform: translate(-50%, -50%) rotateX(-15deg) rotateY(25deg);
+            transition: transform 0.1s ease-out;
+        }
+
+        /* ============================================
+           卡片基础样式
+        ============================================ */
+        .card {
+            position: absolute;
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+            cursor: pointer;
+            transition: box-shadow 0.3s ease;
+            will-change: transform;
+        }
+
+        .card-inner {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* 发光边框效果 */
+        .card-inner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(255, 182, 193, 0.8), rgba(255, 105, 180, 0.4), rgba(255, 133, 162, 0.6));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        /* Hover 效果 */
+        .card:hover .card-inner {
+            transform: translateZ(30px) scale(1.02);
+            box-shadow: var(--neon-glow), var(--card-shadow);
+            border-color: rgba(255, 182, 193, 0.8);
+        }
+
+        /* ============================================
+           各类型卡片样式
+        ============================================ */
+        /* Slogan 卡 - 中心主卡片 */
+        .card-slogan {
+            width: 420px;
+            height: 260px;
+        }
+
+        .card-slogan .card-inner {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(255, 182, 193, 0.2), rgba(255, 105, 180, 0.15));
+        }
+
+        .slogan-main {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, #FFB6C1, #FF69B4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 16px;
+            line-height: 1.3;
+        }
+
+        .slogan-sub {
+            font-size: 18px;
+            color: rgba(255, 182, 193, 0.9);
+            font-weight: 400;
+        }
+
+        /* 个人简介卡 */
+        .card-profile {
+            width: 340px;
+            height: 400px;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            border: 3px solid rgba(255, 182, 193, 0.6);
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.4);
+            object-fit: cover;
+        }
+
+        .profile-name {
+            font-size: 26px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #fff, #FFB6C1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .profile-title {
+            font-size: 14px;
+            color: rgba(255, 182, 193, 0.9);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .profile-bio {
+            font-size: 14px;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.85);
+            text-align: center;
+        }
+
+        /* 照片合集卡 */
+        .card-gallery {
+            width: 360px;
+            height: 200px;
+        }
+
+        .gallery-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: rgba(255, 182, 193, 0.95);
+        }
+
+        .gallery-grid {
+            display: flex;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .gallery-img {
+            flex: 1;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 2px solid rgba(255, 182, 193, 0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .gallery-img:hover {
+            transform: scale(1.05);
+            border-color: rgba(255, 182, 193, 0.8);
+        }
+
+        /* 作品卡片 */
+        .card-work {
+            width: 300px;
+            height: 380px;
+        }
+
+        .work-image {
+            width: 100%;
+            height: 160px;
+            border-radius: 16px;
+            object-fit: cover;
+            margin-bottom: 16px;
+            border: 2px solid rgba(255, 182, 193, 0.3);
+        }
+
+        .work-category {
+            font-size: 12px;
+            color: rgba(255, 182, 193, 0.9);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .work-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            line-height: 1.4;
+            color: #fff;
+        }
+
+        .work-desc {
+            font-size: 13px;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.75);
+            flex: 1;
+        }
+
+        .work-btn {
+            margin-top: 16px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #FF69B4, #FF85A2);
+            border: none;
+            border-radius: 20px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            align-self: flex-start;
+        }
+
+        .work-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 105, 180, 0.5);
+        }
+
+        /* 技能小卡片 */
+        .card-skill {
+            width: 140px;
+            height: 140px;
+        }
+
+        .card-skill .card-inner {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 16px;
+        }
+
+        .skill-icon {
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+
+        .skill-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        /* 爱好小卡片 */
+        .card-hobby {
+            width: 130px;
+            height: 170px;
+        }
+
+        .card-hobby .card-inner {
+            padding: 12px;
+            align-items: center;
+        }
+
+        .hobby-img {
+            width: 100%;
+            height: 90px;
+            border-radius: 12px;
+            object-fit: cover;
+            margin-bottom: 10px;
+            border: 2px solid rgba(255, 182, 193, 0.3);
+        }
+
+        .hobby-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        /* ============================================
+           联系卡片 - 固定定位
+        ============================================ */
+        .contact-card {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 260px;
+            z-index: 100;
+        }
+
+        .contact-card .card-inner {
+            background: rgba(255, 182, 193, 0.15);
+            border-color: rgba(255, 182, 193, 0.6);
+        }
+
+        .contact-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: rgba(255, 182, 193, 0.95);
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .contact-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .contact-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(255, 105, 180, 0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        /* ============================================
+           UI 控件
+        ============================================ */
+        .ui-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .ui-hint {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 24px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 12px 24px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 182, 193, 0.2);
+        }
+
+        .ui-hint-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .ui-hint-icon {
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+        }
+
+        .zoom-indicator {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 182, 193, 0.2);
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .zoom-bar {
+            width: 80px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .zoom-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FFB6C1, #FF69B4);
+            border-radius: 2px;
+            transition: width 0.2s ease;
+        }
+
+        .title-watermark {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .title-watermark h1 {
+            font-size: 20px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        /* ============================================
+           模态框
+        ============================================ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 200;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: auto;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, rgba(255, 182, 193, 0.2), rgba(255, 105, 180, 0.15));
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 182, 193, 0.5);
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 480px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 182, 193, 0.3);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: #FF69B4;
+            transform: rotate(90deg);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #fff, #FFB6C1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .modal-desc {
+            font-size: 15px;
+            line-height: 1.8;
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .modal-image {
+            width: 100%;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            border: 2px solid rgba(255, 182, 193, 0.3);
+        }
+
+        /* ============================================
+           加载动画
+        ============================================ */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a0a;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .loading.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loading-text {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .loading-bar {
+            width: 200px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .loading-progress {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #FFB6C1, #FF69B4);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        /* ============================================
+           响应式
+        ============================================ */
+        @media (max-width: 768px) {
+            .card-slogan {
+                width: 300px;
+                height: 200px;
+            }
+
+            .slogan-main {
+                font-size: 24px;
+            }
+
+            .card-profile {
+                width: 280px;
+                height: 360px;
+            }
+
+            .card-work {
+                width: 260px;
+                height: 340px;
+            }
+
+            .contact-card {
+                width: 220px;
+                bottom: 20px;
+                right: 20px;
+            }
+
+            .ui-hint {
+                gap: 16px;
+                padding: 10px 18px;
+            }
+
+            .ui-hint-item span {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 加载画面 -->
+    <div class="loading" id="loading">
+        <div class="loading-text">卡片宇宙</div>
+        <div class="loading-bar">
+            <div class="loading-progress" id="loadingProgress"></div>
+        </div>
+    </div>
+
+    <!-- 动态背景 -->
+    <div class="universe-bg"></div>
+    <div class="light-flow light-flow-1"></div>
+    <div class="light-flow light-flow-2"></div>
+
+    <!-- 3D 场景 -->
+    <div class="scene" id="scene">
+        <div class="universe" id="universe">
+            <!-- Slogan 主卡片 - 中心 -->
+            <div class="card card-slogan" data-pos-x="0" data-pos-y="0" data-pos-z="0" data-delay="0">
+                <div class="card-inner">
+                    <div class="slogan-main">I'm more than<br>what you see</div>
+                    <div class="slogan-sub">计算广告 × 创意表达</div>
+                </div>
+            </div>
+
+            <!-- 个人简介卡 - 右侧 -->
+            <div class="card card-profile" data-pos-x="380" data-pos-y="-50" data-pos-z="80" data-delay="1">
+                <div class="card-inner">
+                    <img src="avatar.jpg" alt="头像" class="profile-avatar">
+                    <div class="profile-name">鄂丝雨 Esther</div>
+                    <div class="profile-title">桃桃 / 计算广告创作者</div>
+                    <div class="profile-bio">计算广告专业，专注品牌策划、市场调研与数据洞察。相信数据与创意的融合能创造无限可能。</div>
+                </div>
+            </div>
+
+            <!-- 照片合集卡 - 左侧 -->
+            <div class="card card-gallery" data-pos-x="-360" data-pos-y="30" data-pos-z="-60" data-delay="2">
+                <div class="card-inner">
+                    <div class="gallery-title">✨ 精彩瞬间</div>
+                    <div class="gallery-grid">
+                        <img src="photo1.jpg" alt="照片1" class="gallery-img">
+                        <img src="photo2.jpg" alt="照片2" class="gallery-img">
+                        <img src="photo3.jpg" alt="照片3" class="gallery-img">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 作品卡片 1 - 右下方 -->
+            <div class="card card-work" data-pos-x="320" data-pos-y="280" data-pos-z="-100" data-delay="3" data-modal="work1">
+                <div class="card-inner">
+                    <img src="work1.png" alt="作品1" class="work-image">
+                    <div class="work-category">品牌策划</div>
+                    <div class="work-title">HBN 眼霜营销推广策划案</div>
+                    <div class="work-desc">大广赛国家级三等奖作品，完整品牌传播策略</div>
+                    <button class="work-btn">查看详情</button>
+                </div>
+            </div>
+
+            <!-- 作品卡片 2 - 左下方 -->
+            <div class="card card-work" data-pos-x="-300" data-pos-y="260" data-pos-z="40" data-delay="4" data-modal="work2">
+                <div class="card-inner">
+                    <img src="work2.png" alt="作品2" class="work-image">
+                    <div class="work-category">市场调研</div>
+                    <div class="work-title">"婴"爱而生 —— 母婴群体育婴室使用意愿调查</div>
+                    <div class="work-desc">基于市场调研与数据分析的完整实证研究报告</div>
+                    <button class="work-btn">查看详情</button>
+                </div>
+            </div>
+
+            <!-- 技能卡片 - 分散分布 -->
+            <div class="card card-skill" data-pos-x="-180" data-pos-y="-200" data-pos-z="120" data-delay="5">
+                <div class="card-inner">
+                    <div class="skill-icon">📊</div>
+                    <div class="skill-name">营销策划</div>
+                </div>
+            </div>
+
+            <div class="card card-skill" data-pos-x="180" data-pos-y="-220" data-pos-z="-80" data-delay="6">
+                <div class="card-inner">
+                    <div class="skill-icon">🔍</div>
+                    <div class="skill-name">市场调查</div>
+                </div>
+            </div>
+
+            <div class="card card-skill" data-pos-x="0" data-pos-y="-280" data-pos-z="150" data-delay="7">
+                <div class="card-inner">
+                    <div class="skill-icon">📈</div>
+                    <div class="skill-name">数据分析</div>
+                </div>
+            </div>
+
+            <div class="card card-skill" data-pos-x="260" data-pos-y="-180" data-pos-z="60" data-delay="8">
+                <div class="card-inner">
+                    <div class="skill-icon">💻</div>
+                    <div class="skill-name">vibe coding</div>
+                </div>
+            </div>
+
+            <!-- 爱好卡片 - 分散分布 -->
+            <div class="card card-hobby" data-pos-x="-420" data-pos-y="-100" data-pos-z="-120" data-delay="9">
+                <div class="card-inner">
+                    <img src="hobby1.jpg" alt="唱歌" class="hobby-img">
+                    <div class="hobby-name">🎤 唱歌</div>
+                </div>
+            </div>
+
+            <div class="card card-hobby" data-pos-x="450" data-pos-y="80" data-pos-z="-40" data-delay="10">
+                <div class="card-inner">
+                    <img src="hobby2.jpg" alt="摄影" class="hobby-img">
+                    <div class="hobby-name">📷 摄影</div>
+                </div>
+            </div>
+
+            <div class="card card-hobby" data-pos-x="-260" data-pos-y="180" data-pos-z="180" data-delay="11">
+                <div class="card-inner">
+                    <img src="hobby3.jpg" alt="旅游" class="hobby-img">
+                    <div class="hobby-name">✈️ 旅游</div>
+                </div>
+            </div>
+
+            <div class="card card-hobby" data-pos-x="160" data-pos-y="200" data-pos-z="-160" data-delay="12">
+                <div class="card-inner">
+                    <img src="hobby4.jpg" alt="吃美食" class="hobby-img">
+                    <div class="hobby-name">🍜 吃美食</div>
+                </div>
+            </div>
+
+            <div class="card card-hobby" data-pos-x="-120" data-pos-y="320" data-pos-z="100" data-delay="13">
+                <div class="card-inner">
+                    <img src="hobby5.jpg" alt="黑暗料理" class="hobby-img">
+                    <div class="hobby-name">🍳 偶尔研究<br>黑暗料理</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 联系卡片 - 固定 -->
+    <div class="contact-card">
+        <div class="card-inner">
+            <div class="contact-title">📮 联系我</div>
+            <div class="contact-item">
+                <div class="contact-icon">✉️</div>
+                <span>siyutaozi@163.com</span>
+            </div>
+            <div class="contact-item">
+                <div class="contact-icon">📱</div>
+                <span>13783565336</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI 层 -->
+    <div class="ui-layer">
+        <div class="title-watermark">
+            <h1>🌸 卡片宇宙</h1>
+            <p>拖动探索 · 滚轮缩放 · 点击查看</p>
+        </div>
+
+        <div class="zoom-indicator">
+            <div>缩放: <span id="zoomValue">100%</span></div>
+            <div class="zoom-bar">
+                <div class="zoom-fill" id="zoomFill" style="width: 50%"></div>
+            </div>
+        </div>
+
+        <div class="ui-hint">
+            <div class="ui-hint-item">
+                <div class="ui-hint-icon">✋</div>
+                <span>拖拽旋转</span>
+            </div>
+            <div class="ui-hint-item">
+                <div class="ui-hint-icon">🔍</div>
+                <span>滚轮缩放</span>
+            </div>
+            <div class="ui-hint-item">
+                <div class="ui-hint-icon">👆</div>
+                <span>点击查看</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">×</button>
+            <img src="" alt="" class="modal-image" id="modalImage" style="display: none;">
+            <h2 class="modal-title" id="modalTitle">标题</h2>
+            <p class="modal-desc" id="modalDesc">描述内容</p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // 卡片宇宙 - CSS 3D 实现
+        // ============================================
+
+        // DOM 元素
+        const universe = document.getElementById('universe');
+        const scene = document.getElementById('scene');
+        const cards = document.querySelectorAll('.card');
+        const modal = document.getElementById('modal');
+        const loading = document.getElementById('loading');
+        const loadingProgress = document.getElementById('loadingProgress');
+        const zoomValue = document.getElementById('zoomValue');
+        const zoomFill = document.getElementById('zoomFill');
+
+        // 状态变量
+        let rotation = { x: -10, y: 20 };
+        let targetRotation = { x: -10, y: 20 };
+        let scale = 1;
+        let targetScale = 1;
+        let isDragging = false;
+        let lastMouse = { x: 0, y: 0 };
+        let velocity = { x: 0, y: 0 };
+        let animationId;
+
+        // 触摸相关
+        let touchStart = { x: 0, y: 0 };
+        let initialPinchDistance = 0;
+        let initialScale = 1;
+
+        // 作品详情数据
+        const workDetails = {
+            work1: {
+                title: 'HBN 眼霜营销推广策划案',
+                desc: '这是我在大广赛中的国家级三等奖作品。该策划案从品牌定位、目标人群分析、传播策略到执行方案，构建了一套完整的品牌传播体系。通过深入洞察Z世代消费者的眼部护理需求，结合社交媒体传播特点，制定了包含KOL合作、UGC内容激励、线下快闪店等多元化营销方案。',
+                image: 'work1.png'
+            },
+            work2: {
+                title: '"婴"爱而生 —— 北京母婴群体育婴室使用意愿调查',
+                desc: '这是一份基于实证研究的市场调研报告。通过问卷调查与深度访谈相结合的方法，对北京市母婴群体的育婴室使用现状、需求痛点及改进建议进行了系统分析。研究采用SPSS进行数据处理，运用交叉分析、因子分析等方法，最终形成具有实践指导意义的研究结论。',
+                image: 'work2.png'
+            }
+        };
+
+        // ============================================
+        // 初始化
+        // ============================================
+        function init() {
+            // 设置卡片初始3D位置
+            cards.forEach((card, index) => {
+                const x = parseFloat(card.dataset.posX);
+                const y = parseFloat(card.dataset.posY);
+                const z = parseFloat(card.dataset.posZ);
+                const delay = parseFloat(card.dataset.delay);
+
+                // 初始状态：缩放到0，随机分散位置
+                const randomAngle = Math.random() * Math.PI * 2;
+                const randomRadius = 800 + Math.random() * 400;
+                const startX = Math.cos(randomAngle) * randomRadius;
+                const startY = Math.sin(randomAngle) * randomRadius;
+                const startZ = (Math.random() - 0.5) * 600;
+
+                card.style.transform = `translate3d(${startX}px, ${startY}px, ${startZ}px) scale(0)`;
+                card.style.opacity = '0';
+
+                // 延迟入场动画
+                setTimeout(() => {
+                    card.style.transition = 'transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.8s ease';
+                    card.style.transform = `translate3d(${x}px, ${y}px, ${z}px) scale(1)`;
+                    card.style.opacity = '1';
+
+                    // 动画结束后移除过渡，避免影响拖拽
+                    setTimeout(() => {
+                        card.style.transition = '';
+                    }, 800);
+                }, delay * 150 + 500);
+            });
+
+            // 加载动画
+            simulateLoading();
+
+            // 绑定事件
+            bindEvents();
+
+            // 开始动画循环
+            animate();
+        }
+
+        // 模拟加载
+        function simulateLoading() {
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 25;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        loading.classList.add('hidden');
+                    }, 300);
+                }
+                loadingProgress.style.width = progress + '%';
+            }, 150);
+        }
+
+        // ============================================
+        // 事件绑定
+        // ============================================
+        function bindEvents() {
+            // 鼠标事件
+            document.addEventListener('mousedown', onMouseDown);
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+            document.addEventListener('wheel', onWheel, { passive: false });
+
+            // 触摸事件
+            document.addEventListener('touchstart', onTouchStart, { passive: false });
+            document.addEventListener('touchmove', onTouchMove, { passive: false });
+            document.addEventListener('touchend', onTouchEnd);
+
+            // 卡片点击
+            cards.forEach(card => {
+                card.addEventListener('click', (e) => {
+                    if (!isDragging) {
+                        const modalType = card.dataset.modal;
+                        if (modalType && workDetails[modalType]) {
+                            openModal(workDetails[modalType]);
+                        } else if (card.classList.contains('card-slogan')) {
+                            openModal({
+                                title: 'I\'m more than what you see',
+                                desc: '计算广告专业学生，热爱创意与数据的交汇。在这里，我用卡片构建了一个属于我的小宇宙，每一张卡片都代表着我的一部分。'
+                            });
+                        } else if (card.classList.contains('card-profile')) {
+                            openModal({
+                                title: '鄂丝雨 Esther',
+                                desc: '你好！我是桃桃，一个正在探索计算广告世界的学生。我喜欢用数据讲故事，用创意连接品牌与人心。在这个卡片宇宙里，你可以了解我的作品、技能和兴趣爱好。欢迎探索！'
+                            });
+                        }
+                    }
+                });
+            });
+
+            // 阻止卡片上的按钮冒泡
+            document.querySelectorAll('.work-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const card = btn.closest('.card');
+                    const modalType = card.dataset.modal;
+                    if (modalType && workDetails[modalType]) {
+                        openModal(workDetails[modalType]);
+                    }
+                });
+            });
+        }
+
+        // ============================================
+        // 鼠标事件处理
+        // ============================================
+        function onMouseDown(e) {
+            if (e.target.closest('.contact-card') || e.target.closest('.modal-overlay')) return;
+            isDragging = true;
+            lastMouse = { x: e.clientX, y: e.clientY };
+            velocity = { x: 0, y: 0 };
+            document.body.style.cursor = 'grabbing';
+        }
+
+        function onMouseMove(e) {
+            if (!isDragging) return;
+
+            const deltaX = e.clientX - lastMouse.x;
+            const deltaY = e.clientY - lastMouse.y;
+
+            targetRotation.y += deltaX * 0.3;
+            targetRotation.x -= deltaY * 0.3;
+
+            // 限制垂直旋转角度
+            targetRotation.x = Math.max(-60, Math.min(60, targetRotation.x));
+
+            velocity = { x: deltaX * 0.3, y: -deltaY * 0.3 };
+            lastMouse = { x: e.clientX, y: e.clientY };
+        }
+
+        function onMouseUp() {
+            isDragging = false;
+            document.body.style.cursor = '';
+        }
+
+        function onWheel(e) {
+            e.preventDefault();
+            const delta = e.deltaY * -0.001;
+            targetScale = Math.max(0.5, Math.min(3, targetScale + delta));
+            updateZoomIndicator();
+        }
+
+        // ============================================
+        // 触摸事件处理
+        // ============================================
+        function onTouchStart(e) {
+            if (e.target.closest('.contact-card') || e.target.closest('.modal-overlay')) return;
+
+            if (e.touches.length === 1) {
+                isDragging = true;
+                touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                lastMouse = { ...touchStart };
+                velocity = { x: 0, y: 0 };
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                initialPinchDistance = Math.sqrt(dx * dx + dy * dy);
+                initialScale = targetScale;
+            }
+        }
+
+        function onTouchMove(e) {
+            e.preventDefault();
+
+            if (e.touches.length === 1 && isDragging) {
+                const deltaX = e.touches[0].clientX - lastMouse.x;
+                const deltaY = e.touches[0].clientY - lastMouse.y;
+
+                targetRotation.y += deltaX * 0.4;
+                targetRotation.x -= deltaY * 0.4;
+                targetRotation.x = Math.max(-60, Math.min(60, targetRotation.x));
+
+                velocity = { x: deltaX * 0.4, y: -deltaY * 0.4 };
+                lastMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else if (e.touches.length === 2) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const scaleChange = distance / initialPinchDistance;
+                targetScale = Math.max(0.5, Math.min(3, initialScale * scaleChange));
+                updateZoomIndicator();
+            }
+        }
+
+        function onTouchEnd() {
+            isDragging = false;
+        }
+
+        // ============================================
+        // 动画循环
+        // ============================================
+        function animate() {
+            // 惯性效果
+            if (!isDragging) {
+                velocity.x *= 0.95;
+                velocity.y *= 0.95;
+                targetRotation.y += velocity.x;
+                targetRotation.x += velocity.y;
+            }
+
+            // 平滑插值
+            rotation.x += (targetRotation.x - rotation.x) * 0.1;
+            rotation.y += (targetRotation.y - rotation.y) * 0.1;
+            scale += (targetScale - scale) * 0.1;
+
+            // 应用变换
+            universe.style.transform = `
+                translate(-50%, -50%)
+                rotateX(${rotation.x}deg)
+                rotateY(${rotation.y}deg)
+                scale(${scale})
+            `;
+
+            // 动态景深效果 - 远处卡片轻微模糊
+            cards.forEach(card => {
+                const z = parseFloat(card.dataset.posZ);
+                const normalizedZ = (z + 200) / 400; // 归一化到 0-1
+                const blur = Math.max(0, (1 - normalizedZ) * 1.5);
+                const brightness = 0.7 + normalizedZ * 0.3;
+
+                card.style.filter = `blur(${blur}px) brightness(${brightness})`;
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // ============================================
+        // 缩放指示器更新
+        // ============================================
+        function updateZoomIndicator() {
+            const percentage = Math.round(targetScale * 100);
+            zoomValue.textContent = percentage + '%';
+            zoomFill.style.width = ((targetScale - 0.5) / 2.5 * 100) + '%';
+        }
+
+        // ============================================
+        // 模态框
+        // ============================================
+        function openModal(data) {
+            document.getElementById('modalTitle').textContent = data.title;
+            document.getElementById('modalDesc').textContent = data.desc;
+
+            const modalImage = document.getElementById('modalImage');
+            if (data.image) {
+                modalImage.src = data.image;
+                modalImage.style.display = 'block';
+            } else {
+                modalImage.style.display = 'none';
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        // 点击遮罩关闭
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // ESC 关闭
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // ============================================
+        // 启动
+        // ============================================
+        init();
+    </script>
+</body>
+</html>
